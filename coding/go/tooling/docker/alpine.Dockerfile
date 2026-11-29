@@ -1,7 +1,7 @@
 ARG BUILDPLATFORM=linux/amd64
 
 # Prepare Builder Platrform
-FROM --platform=${BUILDPLATFORM} golang:1.26.1-alpine AS builder
+FROM --platform=${BUILDPLATFORM} golang:1.27-alpine AS builder
 
 ENV CGO_ENABLED=0 
 ENV GOARCH=amd64 
@@ -9,8 +9,8 @@ ENV GOOS=linux
 ENV GOPATH=/root/go
 
 RUN apk add --no-cache curl git bash make tzdata ca-certificates
-COPY --from=golangci/golangci-lint:v2.11-alpine /usr/bin/golangci-lint /usr/bin
-RUN go install github.com/go-delve/delve/cmd/dlv@v1.26.1
+COPY --from=golangci/golangci-lint:v2.15-alpine /usr/bin/golangci-lint /usr/bin
+RUN go install github.com/go-delve/delve/cmd/dlv@v1.27
 
 # Build Process
 FROM builder AS build
