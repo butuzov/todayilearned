@@ -1,15 +1,15 @@
 ARG BUILDPLATFORM=linux/amd64
 
 # --- Builder ------------------------------------------------------------------
-FROM --platform=${BUILDPLATFORM} golang:1.26.1-bookworm AS builder
+FROM --platform=${BUILDPLATFORM} golang:1.27-bookworm AS builder
 
 ENV CGO_ENABLED=0 
 ENV GOARCH=amd64 
 ENV GOOS=linux
 ENV GOPATH=/root/go
 
-RUN go install github.com/go-delve/delve/cmd/dlv@v1.26.1
-COPY --from=golangci/golangci-lint:v2.11 /usr/bin/golangci-lint /usr/bin
+RUN go install github.com/go-delve/delve/cmd/dlv@v1.27
+COPY --from=golangci/golangci-lint:v2.15 /usr/bin/golangci-lint /usr/bin
 
 # --- Build --------------------------------------------------------------------
 FROM builder AS build

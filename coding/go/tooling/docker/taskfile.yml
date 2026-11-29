@@ -1,0 +1,91 @@
+version: "3"
+
+vars:
+  VERSION: '{{.VERSION | default "1.27"}}'
+
+tasks:
+  version:
+    desc: Print the configured Go version
+    cmd: echo "{{.VERSION}}"
+    silent: true
+
+  bases-pull:
+    desc: Download base Go images
+    cmds:
+      - docker pull "golang:{{.VERSION}}-alpine"
+      - docker pull "golang:{{.VERSION}}-buster"
+
+  bases-list:
+    desc: List Go base images
+    cmds:
+      - docker images | grep golang
+    silent: true
+
+  buster:
+    desc: Build the Debian Buster image
+    cmd: docker build -t butuzov/goapp-debian -f debian.Dockerfile .
+
+  distroless:
+    desc: Build the Distroless image
+    cmd: docker build -t butuzov/goapp-distroless -f distroless.Dockerfile .
+
+  alpine:
+    desc: Build the Alpine image
+    cmd: docker build -t butuzov/goapp-alpine -f alpine.Dockerfile .
+
+  all:
+    desc: Build all images
+    cmds:
+      - task: alpine
+      - task: buster
+      - task: distroless
+
+  cleanfailed:
+    desc: Remove dangling images and exited containers
+    cmds:
+      - |
+        image_ids="$(docker images -q -f dangling=true)"
+        if [ -n "$image_ids" ]; then
+          docker rmi $image_ids
+        fi
+      - |
+        container_ids="$(docker ps -q -f status=exited)"
+        if [ -n "$container_ids" ]; then
+          docker rm $container_ids
+        fi
+    silent: true
+
+  up:
+    desc: Start the environment
+    cmd: docker compose up --no-recreate -d
+
+  down:
+    desc: Shut down the environment and remove volumes
+    cmd: docker compose down -v
+
+  logs:
+    desc: Show Docker Compose logs
+    cmd: docker compose logs
+
+  ls:
+    desc: Show the resulting application images
+    cmd: docker images | grep "butuzov/goapp"
+    silent: true
+
+  clean:
+    desc: Tear down the environment and remove project and base images
+    cmds:
+      - task: down
+      - task: cleanfailed
+      - |
+        echo "Cleaning application Docker images"
+        image_ids="$(docker images | awk '$1 ~ /^butuzov\/goapp/ {print $3}' | sort -u)"
+        if [ -n "$image_ids" ]; then
+          docker rmi $image_ids
+        fi
+      - |
+        echo "Cleaning Go base images"
+        image_ids="$(docker images | awk '$1 == "golang" {print $3}' | sort -u)"
+        if [ -n "$image_ids" ]; then
+          docker rmi $image_ids
+        fi
